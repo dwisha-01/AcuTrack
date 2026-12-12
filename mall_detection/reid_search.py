@@ -382,6 +382,10 @@ def search_person_by_embedding(query_emb, query_crop=None, similarity_threshold=
             sightings_count = db_session.query(Sighting).filter(Sighting.person_id == pid).count()
             cameras = db_session.query(Camera.label).join(Sighting).filter(Sighting.person_id == pid).distinct().all()
             cameras_list = [c[0] for c in cameras]
+            latest_sighting = db_session.query(Sighting, Camera.label).join(Camera).filter(
+                Sighting.person_id == pid
+            ).order_by(Sighting.timestamp.desc(), Sighting.sighting_id.desc()).first()
+            last_seen_camera = latest_sighting[1] if latest_sighting else None
             
             results.append({
                 "person_id": pid,
@@ -394,6 +398,7 @@ def search_person_by_embedding(query_emb, query_crop=None, similarity_threshold=
                 "total_dwell_seconds": person.total_dwell or 0,
                 "total_sightings": sightings_count,
                 "camera_history": cameras_list,
+                "last_seen_camera": last_seen_camera,
                 "face_match_status": face_match_status,
                 "face_similarity": round(face_sim, 3) if face_sim is not None else None
             })

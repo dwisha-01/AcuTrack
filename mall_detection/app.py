@@ -72,6 +72,11 @@ from trajectory_ae import (TrajectoryAutoencoder, extract_features,
 # NOTE: Do NOT call torch.set_num_threads(1) here — that limits ALL PyTorch
 # ops (YOLO + OSNet + AE) to 1 CPU core across every thread. Removed.
 torch.set_grad_enabled(False)
+# Set STRONGSORT_DIAGNOSTICS=1 to emit one compact Re-ID summary per local-track
+# / Global-ID decision. `_global_id_diag_once` prevents per-frame log flooding.
+STRONGSORT_DIAGNOSTICS = os.getenv("STRONGSORT_DIAGNOSTICS", "0").strip().lower() in {
+    "1", "true", "yes", "on"
+}
 # Let PyTorch use available cores (default). Cap if you want to limit:
 # torch.set_num_threads(max(4, os.cpu_count() // 2))
 
@@ -797,6 +802,30 @@ def _global_id_diag_once(key, event):
         return
     _global_id_diagnostic_seen.add(diagnostic_key)
     emit_global_id_diagnostic(event)
+    if STRONGSORT_DIAGNOSTICS:
+        best_dist = event.get("best_cosine_distance")
+        second_dist = event.get("second_best_cosine_distance")
+        best_dist_text = f"{best_dist:.3f}" if best_dist is not None else "n/a"
+        second_dist_text = f"{second_dist:.3f}" if second_dist is not None else "n/a"
+        emb_norm = event.get("embedding_norm")
+        emb_norm_text = f"{emb_norm:.3f}" if emb_norm is not None else "n/a"
+        decision = event.get("decision")
+        print(
+            "[STRONGSORT_DIAG] "
+            f"cam={event.get('camera_key')} "
+            f"local_id={event.get('local_track_id')} "
+            f"gid={event.get('assigned_gid')} "
+            f"bbox_area={event.get('box_area')} "
+            f"conf={event.get('detection_confidence')} "
+            f"embedding_present={event.get('embedding_available')} "
+            f"emb_dim={event.get('embedding_dimension')} "
+            f"emb_norm={emb_norm_text} "
+            f"best_dist={best_dist_text} "
+            f"second_dist={second_dist_text} "
+            f"threshold={event.get('actual_threshold')} "
+            f"accepted={decision in ('match', 'existing_binding')} "
+            f"new_gid={decision == 'new_gid'}"
+        )
 
 
 def match_or_register(camera_id, local_id, embedding, threshold=REID_MATCH_THRESHOLD,
@@ -1961,7 +1990,8 @@ def camera_processing_loop(camera_key):
                     x1, y1   = int(track[0]), int(track[1])
                     x2, y2   = int(track[2]), int(track[3])
                     track_id = int(track[4])
-                    conf     = float(track[6]) if len(track) > 6 else 1.0
+                    # BoxMOT StrongSORT output is [x1, y1, x2, y2, id, conf, cls, det_ind].
+                    conf     = float(track[5]) if len(track) > 5 else 1.0
                     track_status = track_status_map.get(track_id, "ACTIVE")
 
                     foot_x = (x1 + x2) // 2

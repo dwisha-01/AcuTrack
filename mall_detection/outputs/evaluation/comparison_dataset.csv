@@ -1,0 +1,4 @@
+tracker,precision,recall,f1,accuracy,mota,id_switches,idf1,fragmentation,identity_continuity,unique_local_ids,unique_global_ids,avg_track_length,average_track_length,longest_track,fps,processed_frames,elapsed_seconds,yolo_detections,yolo_calls,total_track_observations,ground_truth_frames,invalid_prediction_boxes
+strongsort,0.304636,0.115,0.166969,0.091089,-0.155,3,0.141561,7,0.892857,27,not_available,84.666667,84.666667,195,0.525679,200,380.460428,1231,100,2286,14,0
+ocsort,0.303226,0.1175,0.169369,0.09252,-0.16,3,0.144144,8,0.892857,31,not_available,77.548387,77.548387,199,7.142501,200,28.001397,1231,100,2404,14,0
+deepsort,0.285714,0.11,0.158845,0.086275,-0.18,6,0.111913,6,0.76,30,not_available,79.333333,79.333333,197,1.028321,200,194.491848,1231,100,2380,14,0

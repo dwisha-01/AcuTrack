@@ -1,0 +1,16 @@
+WARNING  | Max age > max observations, increasing size of max observations...
+SUCCESS  | StrongSort: det_thresh=0.3, max_age=90, max_obs=50, min_hits=3, iou_threshold=0.3, per_class=False, asso_func=iou, min_conf=0.1, max_cos_dist=0.55, max_iou_dist=0.7, n_init=3, nn_budget=100, mc_lambda=0.98, ema_alpha=0.9
+INFO     | osnet_x0_25_msmt17.pt
+INFO     | [PID 14448] Found existing ReID weights at osnet_x0_25_msmt17.pt; skipping download.
+SUCCESS  | Loaded pretrained weights from osnet_x0_25_msmt17.pt
+WARNING  | Max age > max observations, increasing size of max observations...
+SUCCESS  | OcSort: det_thresh=0.35, max_age=90, max_obs=50, min_hits=1, iou_threshold=0.3, per_class=False, asso_func=iou, min_conf=0.1, delta_t=3, inertia=0.2, use_byte=False, Q_xy_scaling=0.01, Q_s_scaling=0.0001
+INFO     | C:\Users\DWISHA GADA\Desktop\ipd - Copy\mall_detection\osnet_x0_25_msmt17.pt
+INFO     | [PID 14448] Found existing ReID weights at C:\Users\DWISHA GADA\Desktop\ipd - Copy\mall_detection\osnet_x0_25_msmt17.pt; skipping download.
+SUCCESS  | Loaded pretrained weights from C:\Users\DWISHA GADA\Desktop\ipd - Copy\mall_detection\osnet_x0_25_msmt17.pt
+Detection cache failed; each tracker will run the same detector settings: [Errno 2] No such file or directory: 'outputs\\evaluation\\shared_detections.json'
+AcuTrack: Using device 'cpu' for model inference.
+[cam1] Loading StrongSort + OSNet Re-ID...
+strongsort: 200 processed frames, 2286 tracked rows; predictions=outputs\evaluation\strongsort_dataset_predictions.csv; metrics=outputs\evaluation\strongsort_dataset_metrics.json
+ocsort: 200 processed frames, 2404 tracked rows; predictions=outputs\evaluation\ocsort_dataset_predictions.csv; metrics=outputs\evaluation\ocsort_dataset_metrics.json
+deepsort: 200 processed frames, 2380 tracked rows; predictions=outputs\evaluation\deepsort_dataset_predictions.csv; metrics=outputs\evaluation\deepsort_dataset_metrics.json
