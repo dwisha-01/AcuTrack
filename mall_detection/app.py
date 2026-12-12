@@ -123,25 +123,100 @@ FRAME_STEP        = 2  # Process every Nth frame of video file (constant step si
 
 # Set this to True to run the 3-laptop live demo with webcams,
 # or False to run the Wildtrack dataset.
+# ==========================================
+# CAMERA CONFIGURATION
+# ==========================================
+
 LIVE_DEMO_MODE = True
 
-# ── VIDEO SOURCES ─────────────────────────────────────────────────────────────
+# Detect whether the application is running on Render
+IS_RENDER = os.environ.get("RENDER", "").lower() == "true"
+
 if LIVE_DEMO_MODE:
-    VIDEO_SOURCES = {
-        "cam1": {"file": 0, "label": "Camera 1 (Local)", "desc": "Local Laptop Webcam Feed"},
-        "cam2": {"file": "upload", "label": "Camera 2 (Remote)", "desc": "Webcam Feed uploaded from Laptop 2"},
-        "cam3": {"file": "upload", "label": "Camera 3 (Remote)", "desc": "Webcam Feed uploaded from Laptop 3"},
-    }
+
+    if IS_RENDER:
+        # Cloud deployment: all cameras send frames through uploads
+        VIDEO_SOURCES = {
+            "cam1": {
+                "file": "upload",
+                "label": "Camera 1 (Remote)",
+                "desc": "Webcam Feed uploaded from Laptop 1"
+            },
+            "cam2": {
+                "file": "upload",
+                "label": "Camera 2 (Remote)",
+                "desc": "Webcam Feed uploaded from Laptop 2"
+            },
+            "cam3": {
+                "file": "upload",
+                "label": "Camera 3 (Remote)",
+                "desc": "Webcam Feed uploaded from Laptop 3"
+            }
+        }
+
+    else:
+        # Local deployment: Camera 1 uses this laptop's webcam
+        VIDEO_SOURCES = {
+            "cam1": {
+                "file": 0,
+                "label": "Camera 1 (Local)",
+                "desc": "Local Laptop Webcam Feed"
+            },
+            "cam2": {
+                "file": "upload",
+                "label": "Camera 2 (Remote)",
+                "desc": "Webcam Feed uploaded from Laptop 2"
+            },
+            "cam3": {
+                "file": "upload",
+                "label": "Camera 3 (Remote)",
+                "desc": "Webcam Feed uploaded from Laptop 3"
+            }
+        }
+
 else:
+    # Dataset mode: use prerecorded Wildtrack videos
     VIDEO_SOURCES = {
-        "cam1": {"file": "Wildtrack/cam1.mp4", "label": "Camera 1", "desc": "Wildtrack Cam 1 — Courtyard view 1"},
-        "cam2": {"file": "Wildtrack/cam2.mp4", "label": "Camera 2", "desc": "Wildtrack Cam 2 — Courtyard view 2"},
-        "cam3": {"file": "Wildtrack/cam3.mp4", "label": "Camera 3", "desc": "Wildtrack Cam 3 — Courtyard view 3"},
-        "cam4": {"file": "Wildtrack/cam4.mp4", "label": "Camera 4", "desc": "Wildtrack Cam 4 — Courtyard view 4"},
-        "cam5": {"file": "Wildtrack/cam5.mp4", "label": "Camera 5", "desc": "Wildtrack Cam 5 — Courtyard view 5"},
-        "cam6": {"file": "Wildtrack/cam6.mp4", "label": "Camera 6", "desc": "Wildtrack Cam 6 — Courtyard view 6"},
-        "cam7": {"file": "Wildtrack/cam7.mp4", "label": "Camera 7", "desc": "Wildtrack Cam 7 — Courtyard view 7"},
-        "live": {"file": 0,                    "label": "Live Camera", "desc": "Live webcam feed"},
+        "cam1": {
+            "file": "Wildtrack/cam1.mp4",
+            "label": "Camera 1",
+            "desc": "Wildtrack Camera 1"
+        },
+        "cam2": {
+            "file": "Wildtrack/cam2.mp4",
+            "label": "Camera 2",
+            "desc": "Wildtrack Camera 2"
+        },
+        "cam3": {
+            "file": "Wildtrack/cam3.mp4",
+            "label": "Camera 3",
+            "desc": "Wildtrack Camera 3"
+        },
+        "cam4": {
+            "file": "Wildtrack/cam4.mp4",
+            "label": "Camera 4",
+            "desc": "Wildtrack Camera 4"
+        },
+        "cam5": {
+            "file": "Wildtrack/cam5.mp4",
+            "label": "Camera 5",
+            "desc": "Wildtrack Camera 5"
+        },
+        "cam6": {
+            "file": "Wildtrack/cam6.mp4",
+            "label": "Camera 6",
+            "desc": "Wildtrack Camera 6"
+        },
+        "cam7": {
+            "file": "Wildtrack/cam7.mp4",
+            "label": "Camera 7",
+            "desc": "Wildtrack Camera 7"
+        },
+        "live": {
+            "file": 0,
+            "label": "Live Camera",
+            "desc": "Local Laptop Webcam Feed"
+        }
     }
 
 # Thread-safe queues to receive webcam frames uploaded from Laptop 2 & Laptop 3
@@ -3163,32 +3238,40 @@ def _load_gallery_from_db():
 
 # ── STARTUP ───────────────────────────────────────────────────────────────────
 
+
 if __name__ == '__main__':
     print("=" * 60)
     print("  AcuTrack — Hybrid ML + Rule Suspicious Tracking")
     print("  StrongSort + OSNet Re-ID + LSTM Autoencoder")
     print("=" * 60)
 
-    # Initialize the database and seed defaults
-    print("  Initializing SQLite database...")
+    # Initialize database and seed defaults
+    print("  Initializing database...")
     init_db(VIDEO_SOURCES, ZONES)
 
-    # Try to load pre-trained AE model
+    # Load pre-trained autoencoder model
     _try_load_ae_model()
 
     # Load database gallery to prevent ID collisions
     _load_gallery_from_db()
 
-    # FIX: Only the initially active camera's thread starts here. The rest
-    # start on-demand the first time the user switches to them (see
-    # ensure_camera_started / switch_video_route), so idle cameras don't
-    # burn CPU on YOLO + StrongSort + OSNet before anyone's looking at them.
-    print(f"  Starting active camera thread only: {current_video}")
-    ensure_camera_started(current_video)
+    if not IS_RENDER:
+        # Local mode: start the active webcam
+        print(f"  Starting active camera: {current_video}")
+        ensure_camera_started(current_video)
+        print("  Open browser → http://localhost:5000")
+    else:
+        # Cloud mode: wait for remote camera uploads
+        print("  Cloud mode: waiting for remote camera uploads")
 
-    print(f"  Active camera view : {current_video}")
-    print("  Open browser → http://localhost:5000")
     print("=" * 60)
 
-    socketio.run(app, host='0.0.0.0', port=5000, debug=False,
-                 allow_unsafe_werkzeug=True)
+    port = int(os.environ.get("PORT", 5000))
+
+    socketio.run(
+        app,
+        host='0.0.0.0',
+        port=port,
+        debug=False,
+        allow_unsafe_werkzeug=True
+    )
